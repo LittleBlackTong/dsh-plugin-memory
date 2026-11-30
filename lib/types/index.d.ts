@@ -83,6 +83,8 @@ export interface MemoryConfig {
    * `live` (default) — re-read the store on every turn.
    */
   bootSnapshot?: 'live' | 'session'
+  /** 0.22.0: also inject query-ranked related memories on top of the boot block. */
+  retrievalEnabled?: boolean
   /** Where per-session overrides live (default `<dshHome>/memory-sessions.json`). */
   sessionStateFile?: string
   /** Days a session override stays valid before it is pruned. Default `7`. */
@@ -122,6 +124,12 @@ export const REVEAL_ROUTE_PATH: '/api/memory/reveal'
 /** Resolve a memory page to its absolute path (GET ?id=). */
 export const PATH_ROUTE_PATH: '/api/memory/path'
 
+/** Read-only HTTP route serving the memory timeline payload. */
+export const TIMELINE_ROUTE_PATH: '/api/memory/timeline'
+
+/** Read-only HTTP route for BM25F memory search (GET ?q=&k=). */
+export const SEARCH_ROUTE_PATH: '/api/memory/search'
+
 /** User-editable settings (composition config is the base layer). */
 export interface MemorySettings {
   enabled?: boolean
@@ -142,6 +150,8 @@ export interface MemorySettings {
   disabledWorkspaces?: string[]
   /** `live` (default) re-reads every turn; `session` freezes the boot block. */
   bootSnapshot?: 'live' | 'session'
+  /** 0.22.0: also inject query-ranked related memories on top of the boot block. */
+  retrievalEnabled?: boolean
 }
 
 /** Schemastery schema for {@link MemorySettings}. */
@@ -333,3 +343,32 @@ export interface TimelinePayload {
 
 /** Build the timeline payload from a memory directory (read-only). */
 export function buildTimeline(memoryDir: string): TimelinePayload
+
+/** Build the in-memory BM25F index of the store (meta/raw excluded). */
+export function buildMemoryIndex(memoryDir: string): { docs: object[]; df: Map<string, number>; avgLen: number }
+
+/** Rank memory pages against a query. */
+export function searchMemory(
+  memoryDir: string,
+  query: string,
+  options?: { limit?: number },
+): { path: string; title: string; score: number; snippet: string }[]
+
+/** Format retrieval hits for the `memory-retrieval` prompt segment. */
+export function renderRetrievalBlock(hits: { title: string; path: string; snippet: string }[]): string
+
+/** Near-duplicate page pairs (token-set similarity). */
+export function findDuplicatePages(
+  memoryDir: string,
+  options?: { threshold?: number; limit?: number },
+): { a: string; b: string; score: number; titles: [string, string] }[]
+
+/** Pages most similar to one page. */
+export function similarPages(
+  memoryDir: string,
+  path: string,
+  options?: { limit?: number; threshold?: number },
+): { path: string; title: string; score: number }[]
+
+/** Parse log.md into structured timeline events. */
+export function buildTimeline(memoryDir: string): { events: object[]; stats: object }

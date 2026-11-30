@@ -14,7 +14,7 @@ import plugin, {
   apply,
   inject,
   name,
-} from '../lib/index.js'
+  renderRetrievalBlock} from '../lib/index.js'
 import { MemoryConfigStore } from '../lib/config-store.js'
 
 /** Build a fake Cordis ctx; `ctx.inject` records dependency requests. */
@@ -93,11 +93,11 @@ test('default export retains Cordis metadata after DSH unwraps it', () => {
 test('works without a webServer (headless): config-only, boot + skill registered', () => {
   const { ctx, calls, disposed, injects } = makeFakeCtx()
   const dispose = plugin(ctx, CFG)
-  assert.deepEqual(calls.map(([service]) => service), ['systemPrompt', 'systemPrompt', 'skills'])
+  assert.deepEqual(calls.map(([service]) => service), ['systemPrompt', 'systemPrompt', 'systemPrompt', 'skills'])
   assert.deepEqual(disposed, [])
   assert.deepEqual(injects.map((entry) => entry.deps), [['commands'], ['webServer']])
   dispose()
-  assert.deepEqual(disposed, ['systemPrompt', 'systemPrompt', 'skills'])
+  assert.deepEqual(disposed, ['systemPrompt', 'systemPrompt', 'systemPrompt', 'skills'])
 })
 
 test('registers the config route and GET serves the resolved config', async () => {
@@ -143,6 +143,7 @@ test('registers the config route and GET serves the resolved config', async () =
     growthRecapIntervalDays: 7,
     // 0.14.0: per-session gate — workspaces that default to memory off.
     disabledWorkspaces: [],
+    retrievalEnabled: true,
     // 0.18.0: boot snapshot mode (issue #8).
     bootSnapshot: 'live',
   })
@@ -164,23 +165,23 @@ test('POST hot-edits: enabled=false tears both registrations down; restore re-re
     effect: () => () => {},
   })
   const route = routes.get(CONFIG_ROUTE_PATH)
-  assert.deepEqual(calls.map(([service]) => service), ['systemPrompt', 'systemPrompt', 'skills'])
+  assert.deepEqual(calls.map(([service]) => service), ['systemPrompt', 'systemPrompt', 'systemPrompt', 'skills'])
 
   let result = await routeCall(route, 'POST', JSON.stringify({ enabled: false }))
   assert.equal(result.status, 200)
   assert.equal(JSON.parse(result.body).enabled, false)
-  assert.deepEqual(disposed, ['systemPrompt', 'systemPrompt', 'skills'])
-  assert.equal(calls.length, 3) // nothing re-registered
+  assert.deepEqual(disposed, ['systemPrompt', 'systemPrompt', 'systemPrompt', 'skills'])
+  assert.equal(calls.length, 4) // nothing re-registered
 
   result = await routeCall(route, 'POST', JSON.stringify({ enabled: true }))
   assert.equal(result.status, 200)
   assert.deepEqual(calls.map(([service]) => service), [
-    'systemPrompt', 'systemPrompt', 'skills', 'systemPrompt', 'systemPrompt', 'skills',
+    'systemPrompt', 'systemPrompt', 'systemPrompt', 'skills', 'systemPrompt', 'systemPrompt', 'systemPrompt', 'skills',
   ])
 
   dispose()
   assert.deepEqual(disposed, [
-    'systemPrompt', 'systemPrompt', 'skills', 'systemPrompt', 'systemPrompt', 'skills',
+    'systemPrompt', 'systemPrompt', 'systemPrompt', 'skills', 'systemPrompt', 'systemPrompt', 'systemPrompt', 'skills',
   ])
 })
 
@@ -233,6 +234,16 @@ test('config file wins over composition base and persists', () => {
   const reloaded = new MemoryConfigStore({ path, base: {} })
   assert.equal(reloaded.get().memoryDir, '~/.mem-test')
   assert.equal(reloaded.get().enabled, false)
+})
+
+test('a legacy config file without retrievalEnabled defaults to on and keeps its fields', () => {
+  const path = join(TMP, `memory-store-legacy-${Date.now()}.json`)
+  writeFileSync(path, JSON.stringify({ enabled: true, memoryDir: '/tmp/legacy', bootSnapshot: 'session' }))
+  const store = new MemoryConfigStore({ path, base: { memoryDir: '/tmp/base' } })
+  const resolved = store.get()
+  assert.equal(resolved.retrievalEnabled, true, 'legacy configs get the new switch on by default')
+  assert.equal(resolved.bootSnapshot, 'session', 'existing fields survive')
+  assert.equal(resolved.memoryDir, '/tmp/legacy')
 })
 
 test('store: corrupt file is ignored, watchers fire on update', () => {
@@ -416,3 +427,12 @@ test('bootSnapshot: session freezes the boot text; live re-reads the store', asy
   assert.match(bootSeg().text({ agent }), /soul v3/, 'switching back to live re-reads')
   dispose()
 })
+
+test('renderRetrievalBlock clips a monster title instead of dropping the block', () => {
+  const text = renderRetrievalBlock([
+    { title: 'x'.repeat(2000), path: 'projects/a.md', snippet: 'hit' },
+  ])
+  assert.ok(text.length > 0)
+  assert.ok(text.length <= 1000, `block too long: ${text.length}`)
+})
+

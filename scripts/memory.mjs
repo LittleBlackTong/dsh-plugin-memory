@@ -32,6 +32,10 @@ import { touchPages, accessSummary, today, listPagesWithMeta } from '../lib/page
 import { planIndex, applyIndex, indexIssues, syncDeclaredSummaries, INDEX_LINE_MAX } from '../lib/index-page.js'
 import { buildMemoryGraph, suggestLinks } from '../lib/graph.js'
 import { runCheckup, formatCheckup, hasWork } from '../lib/checkup.js'
+import { searchMemory } from '../lib/retrieval.js'
+import { findDuplicatePages, similarPages } from '../lib/similarity.js'
+import { buildTimeline } from '../lib/timeline.js'
+
 
 const META = new Set(['SOUL.md', 'MEMORY.md', 'BOOTSTRAP.md', 'index.md', 'log.md'])
 
@@ -47,7 +51,7 @@ function fail(msg) { console.error('error: ' + msg); process.exit(1) }
 function walk(dir, out = []) {
   if (!existsSync(dir)) return out
   for (const e of readdirSync(dir, { withFileTypes: true })) {
-    if (e.name === '.git') continue
+    if (e.name.startsWith('.')) continue
     const p = join(dir, e.name)
     if (e.isDirectory()) walk(p, out)
     else out.push(p)
@@ -88,30 +92,97 @@ function cmdInit(store, args) {
 
 function cmdSearch(store, query, touch = false) {
   if (!query) fail('search needs a query')
-  const q = query.toLowerCase()
-  const hits = []
+  const hits = searchMemory(store, query, { limit: 20 })
+  if (hits.length > 0) {
+    for (const hit of hits) console.log(`${hit.path}  ·  ${hit.title}  (${hit.score})`)
+    console.log('')
+    for (const hit of hits.slice(0, 5)) console.log(`${hit.path}: ${hit.snippet}`)
+    if (touch) {
+      const stamped = touchPages(store, hits.map((hit) => hit.path))
+      console.log(`— last_access ${today()} stamped on ${stamped.length} page(s)`)
+    }
+    return
+  }
+  // 0.21 compatibility: literal grep over EVERY markdown file (meta + raw
+  // included, line numbers kept) when the BM25 token search has no hit — e.g.
+  // symbols ("C++", emoji) or text that only exists in SOUL/MEMORY/index/log.
+  const needle = query.toLowerCase()
+  const literal = []
   const hitPages = []
-  for (const f of walk(store).filter((x) => x.endsWith('.md'))) {
-    const text = readFileSync(f, 'utf8')
-    for (const [i, line] of text.split('\n').entries()) {
-      if (line.toLowerCase().includes(q)) {
-        hits.push(`${relative(store, f)}:${i + 1}: ${line.trim().slice(0, 200)}`)
-        const rel = relative(store, f)
-        if (!META.has(basename(rel)) && !hitPages.includes(rel)) hitPages.push(rel)
-      }
+  for (const file of walk(store).filter((f) => f.endsWith('.md'))) {
+    const text = readFileSync(file, 'utf8')
+    for (const [index, line] of text.split('\n').entries()) {
+      if (!line.toLowerCase().includes(needle)) continue
+      const rel = relative(store, file).split(sep).join('/')
+      literal.push(`${rel}:${index + 1}: ${line.trim().slice(0, 200)}`)
+      if (!hitPages.includes(rel)) hitPages.push(rel)
     }
   }
-  console.log(hits.length ? hits.join('\n') : `no matches for "${query}"`)
-  if (touch && hitPages.length > 0) {
+  if (literal.length === 0) {
+    console.log(`no matches for "${query}"`)
+    return
+  }
+  console.log('(no BM25 hit; falling back to literal grep over the whole store, 0.21 behaviour)')
+  console.log(literal.slice(0, 100).join('\n'))
+  if (touch) {
     const stamped = touchPages(store, hitPages)
     console.log(`— last_access ${today()} stamped on ${stamped.length} page(s)`)
   }
 }
 
-/**
- * Stamp `last_access` on pages. With no arguments, touch every page — the
- * "I just read through the store" case; with arguments, only the named ones.
- */
+function cmdSimilar(store, target) {
+  if (target) {
+    let targetPath = String(target).replace(/\\/g, '/')
+    if (targetPath.startsWith(store)) targetPath = relative(store, targetPath).split(sep).join('/')
+    else targetPath = targetPath.replace(/^\.\//, '')
+    const hits = similarPages(store, targetPath, { limit: 5 })
+    console.log(hits.length === 0 ? `no similar page for ${targetPath}` : hits.map((hit) => `${hit.path}  (${Math.round(hit.score * 100)}%)  ${hit.title}`).join('\n'))
+    return
+  }
+  const pairs = findDuplicatePages(store, { threshold: 0.5, limit: 10 })
+  if (pairs.length === 0) { console.log('no near-duplicate pages'); return }
+  for (const pair of pairs) console.log(`${pair.a}  ≈  ${pair.b}  (${Math.round(pair.score * 100)}%)`)
+}
+
+function cmdEpisodes(store, args) {
+  const limitIndex = args.indexOf('--limit')
+  const limit = limitIndex >= 0 ? Number(args[limitIndex + 1]) : 20
+  const kindIndex = args.indexOf('--kind')
+  const kind = kindIndex >= 0 ? args[kindIndex + 1] : undefined
+  const payload = buildTimeline(store)
+  const events = payload.events.filter((event) => (kind === undefined ? true : event.kind === kind))
+  const shown = events.slice(0, Number.isFinite(limit) && limit > 0 ? limit : 20)
+  if (shown.length === 0) { console.log('no episodes'); return }
+  for (const event of shown) console.log(`${event.date}  ${event.kind.padEnd(7)} ${event.title}${event.path ? `  → ${event.path}` : ''}`)
+  if (events.length > shown.length) console.log(`… ${events.length - shown.length} more`)
+}
+
+function collectPagesWithSalience(store) {
+  const pages = []
+  for (const file of walk(store).filter((x) => x.endsWith('.md'))) {
+    const rel = relative(store, file)
+    if (META.has(basename(rel))) continue
+    const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(file, 'utf8'))
+    if (head === null) continue
+    const salience = /^salience:\s*(\d+)$/m.exec(head[1])
+    const lastAccess = /^last_access:\s*(\d{4}-\d{2}-\d{2})$/m.exec(head[1])
+    pages.push({ path: rel, salience: salience ? Number(salience[1]) : undefined, lastAccess: lastAccess ? lastAccess[1] : undefined })
+  }
+  return pages
+}
+
+function cmdConsolidate(store) {
+  const lines = []
+  const pages = collectPagesWithSalience(store)
+  const todayIso = today()
+  const stale = pages.filter((page) => page.salience === 3 && page.lastAccess !== undefined && (Date.parse(todayIso) - Date.parse(page.lastAccess)) / 86400000 > 90)
+  if (stale.length > 0) lines.push(`archive ${stale.length} cold page(s): ${stale.slice(0, 8).map((page) => page.path).join(', ')}`)
+  const pairs = findDuplicatePages(store, { threshold: 0.5, limit: 8 })
+  if (pairs.length > 0) lines.push(`merge/relink ${pairs.length} near-duplicate pair(s): ${pairs.slice(0, 4).map((pair) => `${pair.a} ≈ ${pair.b}`).join('; ')}`)
+  console.log(lines.length === 0 ? 'nothing to consolidate' : lines.join('\n'))
+  console.log('(dry run: no file was changed)')
+}
+
 function cmdTouch(store, args) {
   const all = pages(store)
   const requested = args.filter((a) => !a.startsWith('-'))
@@ -604,7 +675,10 @@ if (args[0] === '--self-test') {
 } else {
   const help = `dsh-memory — long-term memory CLI
   init [dir]               create the store scaffold
-  search <query> [--touch] full-text search (--touch stamps last_access on hits)
+  search <query> [--touch] BM25 over memory pages, literal grep fallback; --touch stamps last_access on hits
+  similar [page]           near-duplicate pairs, or pages most similar to one page
+  episodes [--kind k] [--limit n]   structured log events (date/kind/title/page)
+  consolidate              dry-run: archive cold pages, merge/relink near-duplicates
   touch [pages...]         stamp last_access (all pages when none given)
   graph [--suggest]        relationship report / "who should this page cite"
   checkup [--boot=N]       one health report with a prioritised action list
@@ -621,6 +695,9 @@ Store: $MEMORY_DIR or ./.memory or ~/.memory (current: ${store})`
   switch (args[0]) {
     case 'init': cmdInit(store, args.slice(1)); break
     case 'search': cmdSearch(store, args[1], args.includes('--touch')); break
+    case 'similar': cmdSimilar(store, args[1]); break
+    case 'episodes': cmdEpisodes(store, args.slice(1)); break
+    case 'consolidate': cmdConsolidate(store); break
     case 'touch': cmdTouch(store, args.slice(1)); break
     case 'graph': cmdGraph(store, args.slice(1)); break
     case 'checkup': cmdCheckup(store, args.slice(1)); break

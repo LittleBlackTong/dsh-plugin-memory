@@ -2,6 +2,31 @@
 
 所有记录跟随 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格；版本号与 `package.json` 保持一致。
 
+## [0.22.0] - 2026-11-27
+
+### Added
+
+- **按需检索注入**：`lib/retrieval.js`（BM25F，中文 2/3/4-gram + 中英同义词，零依赖）按你最近一条用户消息检索记忆库，只把最相关的 3 条页面注入为独立的 `memory-retrieval` 段（order 850，约 900 字符，实测 917–918），不再只靠固定 boot 块。
+- `GET /api/memory/search?q=&k=` 只读检索路由；`retrievalEnabled` 配置（默认开，面板可关）。
+- CLI：`search` 升级为 BM25 排序；新增 `similar`（重复页/近邻）、`episodes`（结构化 log 事件）、`consolidate`（dry-run：冷页归档 + 重复页合并建议）。
+- `checkup` 新增「无重复页」检查 + 重复对列表（相似度 ≥50%，短页保护避免模板误报）。
+
+### Fixed
+
+- 检索与时间轴的目录遍历跳过隐藏目录（`.git` / `.trash` / `.obsidian`），已删除笔记不会重新进入检索、注入或重复检测。
+- 检索 query 截断到 2000 字符（仅 tracker 用于检索；路由/CLI 不截断），超长用户消息不再阻塞 prompt 构建；超长标题的检索段改为截断而不是整段消失。
+- `checkup` 重复页提示改为指向实际存在的 `similar` 命令。
+- CLI `search` 在 BM25 无命中时回退到 0.21 的逐行 literal grep（含 meta/raw/行号，符号如 `C++`、emoji 也能查），保证旧用法不退化。
+- 组合层 `retrievalEnabled: false` 现在真正生效（之前只认 config 文件/面板）。
+- CLI 的目录遍历跳过隐藏目录（与 pages 模型一致）；`similar ./path` 归一化路径；检索缓存 10 秒过期（新写入页面及时可见）；截断按 code point，不再切出孤立代理对。
+- 补齐 `lib/types/index.d.ts` 的新导出与 `retrievalEnabled`；同步 README / CONFIGURATION / DESIGN / 本 CHANGELOG 的计数与 CLI 列表。
+
+### Changed
+
+- ActivityTracker 记录最近一条用户消息文本，作为检索 query（每轮更新，按 query 缓存）。
+- **兼容 DSH 0.2.2-rc.5**：`engines.dsh` 扩为 `^0.2.1-rc.5 || ^0.2.2-rc.2 || ^0.2.2-rc.5`，peer `@deepseek-ai/dsh-skill` / `dsh-system-prompt` 同步加入 `^0.2.2-rc.5`；rc.2 与 rc.5 都可加载。
+- **兼容旧数据**：缺 `retrievalEnabled` 的旧配置 JSON 默认开启；0.21 写出的记忆库（页面/索引/日志无新字段）检索、体检、相似度、CLI 全部照常工作，且只读路径不写文件。
+
 ## [0.21.0] - 2026-11-24
 
 ### Fixed

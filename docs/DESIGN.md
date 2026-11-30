@@ -19,7 +19,9 @@ dsh-plugin-memory (this plugin)
 ├── lib/scaffold.js          # store scaffolding (templates created, never overwritten)
 ├── lib/client.js            # client half: "Memory" settings section, dashboard, graph
 ├── skills/memory.md         # embedded skill's operating protocol
-└── scripts/memory.mjs       # CLI: init/search/touch/lint/status/checkup/pack/unpack
+├── lib/retrieval.js        # BM25F index + on-demand search (0.22.0)
+├── lib/similarity.js       # near-duplicate detection (0.22.0)
+└── scripts/memory.mjs       # CLI: init/search/similar/episodes/consolidate/touch/lint/status/checkup/pack/unpack
 ```
 
 ## Why the boot block is a hard guarantee

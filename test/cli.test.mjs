@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -130,3 +130,63 @@ test('doctor appears in the CLI help', () => {
   const out = run([])
   assert.match(out, /doctor/, 'the new subcommand must be discoverable')
 })
+
+test('search uses BM25 and the new retrieval commands work end to end', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'memory-cli-'))
+  try {
+    mkdirSync(join(dir, 'projects'), { recursive: true })
+    const page = (title) => [
+      '---',
+      `title: ${title}`,
+      'date: 2026-11-01',
+      'type: project',
+      'salience: 1',
+      'tags: [timeline, ui]',
+      '---',
+      '',
+      '时间轴按天密度概览，事件列表支持搜索与类型过滤。',
+    ].join('\n')
+    writeFileSync(join(dir, 'projects', 'a.md'), page('时间轴视图'))
+    writeFileSync(join(dir, 'projects', 'b.md'), page('时间轴视图副本'))
+    writeFileSync(join(dir, 'log.md'), '# Memory Log\n\n## [2026-11-24] fix | 时间轴滚动修复\n')
+
+    const search = run(['search', '时间轴'], { store: dir })
+    assert.match(search, /projects\/a\.md/)
+    assert.match(search, /时间轴视图/)
+
+    const similar = run(['similar'], { store: dir })
+    assert.match(similar, /≈/)
+
+    const episodes = run(['episodes'], { store: dir })
+    assert.match(episodes, /2026-11-24/)
+    assert.match(episodes, /时间轴滚动修复/)
+
+    const consolidate = run(['consolidate'], { store: dir })
+    assert.match(consolidate, /dry run/)
+    assert.match(consolidate, /near-duplicate/)
+
+    const help = run(['help'], { store: dir })
+    assert.match(help, /similar \[page\]/)
+    assert.match(help, /episodes \[--kind k\]/)
+    assert.match(help, /consolidate/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('search falls back to literal grep for symbols and meta files', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'memory-cli-'))
+  try {
+    writeFileSync(join(dir, 'MEMORY.md'), '# Memory\n\n唯一标记 UNIQUE_META_TOKEN_zzz here\n')
+    mkdirSync(join(dir, 'projects'), { recursive: true })
+    writeFileSync(join(dir, 'projects', 'cpp.md'), '---\ntitle: C++ 导出\ntags: [cpp]\n---\n\nC++ 导出逻辑。\n')
+    const meta = run(['search', 'UNIQUE_META_TOKEN_zzz'], { store: dir })
+    assert.match(meta, /MEMORY\.md:3/)
+    assert.match(meta, /falling back to literal grep/)
+    const symbol = run(['search', 'C++'], { store: dir })
+    assert.match(symbol, /cpp\.md/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+

@@ -147,3 +147,28 @@ test('formatCheckup renders the freshness bars within a bounded width', () => {
     rmSync(dir, { recursive: true, force: true })
   }
 })
+
+test('checkup reports near-duplicate pages and flags them as work', () => {
+  const body = '时间轴按天密度概览，事件列表支持搜索与类型过滤，双击打开对应页面。'
+  const dir = makeStore({
+    'index.md': '- [a](projects/a.md) — 一句话。 `salience:1`\n- [b](projects/b.md) — 一句话。 `salience:1`\n',
+    'log.md': '# Memory Log\n',
+    'projects/a.md': page({ title: '时间轴视图', summary: null }),
+    'projects/b.md': page({ title: '时间轴视图副本', summary: null }),
+  })
+  // make the two pages share real content (the page() helper writes 正文。)
+  writeFileSync(join(dir, 'projects/a.md'), readFileSync(join(dir, 'projects/a.md'), 'utf8') + `\n${body}\n`)
+  writeFileSync(join(dir, 'projects/b.md'), readFileSync(join(dir, 'projects/b.md'), 'utf8') + `\n${body}\n`)
+  try {
+    const report = runCheckup(dir)
+    assert.equal(report.duplicates.length, 1, JSON.stringify(report.duplicates))
+    const check = report.integrity.checks.find((entry) => entry.label === '无重复页')
+    assert.ok(check !== undefined)
+    assert.equal(check.ok, false)
+    assert.ok(report.actions.some((action) => action.includes('相似')), report.actions.join(' | '))
+    assert.match(formatCheckup(report), /重复页/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+

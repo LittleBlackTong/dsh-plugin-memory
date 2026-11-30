@@ -48,6 +48,8 @@ then install **Memory** from the list. (A JSON index in the official format, ser
 - **A companion** — digest nudge, proactive recall, weekly growth recap, context-sensitive tone; shared speech floor with other proactive plugins.
 - **Portable** — plain markdown + git, `pack`/`unpack`, optional auto-commit.
 - **Memory graph** — interactive 3D sphere: rotate / zoom / drag nodes, search-to-focus, hover or click to light up neighbours; select a node → **Reveal in Finder** or **Copy path**; **double-click a node to open its file in the DSH sidebar** (falls back to the OS file manager).
+- **On-demand retrieval** — a dependency-free BM25F index over the pages (Chinese 2/3/4-grams + EN/CN synonyms) injects only the 2-3 pages related to your latest message, on top of the boot block; exposed as `GET /api/memory/search` and `dsh-memory search`. Off with one switch in Settings.
+- **Duplicate radar** — `checkup` flags near-duplicate pages (token-set similarity) and points at the merge candidates.
 - **Timeline** — the same store as an event log with a density overview bar: pick last 7 days / last 30 days / all, search by title/date/kind, filter by event type, click a day bar to jump; double-click an event to open its page (falls back to `log.md`); follows the light/dark DSH theme.
 - **Health tools** — dashboard, `checkup`, `lint`, `doctor`, automatic `last_access` stamping.
 - **Zero build, bilingual panel, hot-editable config.**
@@ -72,7 +74,7 @@ then install **Memory** from the list. (A JSON index in the official format, ser
 
 ## Configuration
 
-Seventeen hot keys edit live under **Settings → Memory** — including `bootSnapshot` (`live` by default; `session` freezes the boot block for the session so mid-session writes can't invalidate the prompt-prefix cache). The full table, boot-budget rules and composition overrides are in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+Eighteen hot keys edit live under **Settings → Memory** — including `bootSnapshot` (`live` by default; `session` freezes the boot block for the session so mid-session writes can't invalidate the prompt-prefix cache). The full table, boot-budget rules and composition overrides are in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## CLI
 
@@ -82,6 +84,10 @@ dsh-memory search <query>    # full-text search
 dsh-memory checkup           # one prioritised health report
 dsh-memory doctor            # environment check-up
 dsh-memory graph --suggest   # who should link to whom (report only)
+dsh-memory search <query>    # BM25 over memory pages (+ literal fallback)
+dsh-memory similar [page]    # near-duplicate pages / neighbours
+dsh-memory episodes          # structured log events
+dsh-memory consolidate       # dry-run: archive cold pages, merge duplicates
 dsh-memory pack / unpack     # move the store between machines
 ```
 
@@ -110,7 +116,7 @@ Zero build: `lib/` is runtime code as-is. CI runs both commands.
 
 ## Roadmap
 
-- [ ] Embedding / BM25 retrieval
+- [x] On-demand BM25F retrieval (0.22.0)
 - [ ] MCP server for non-DSH agents
 - [ ] Encrypted store option
 - [ ] TypeScript rewrite

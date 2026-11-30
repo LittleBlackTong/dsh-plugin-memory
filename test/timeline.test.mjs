@@ -88,3 +88,21 @@ test('noise classification separates process noise from key events', () => {
   assert.equal(NOISE_KINDS.has('task'), true)
   assert.equal(NOISE_KINDS.has('fix'), false)
 })
+
+test('buildTimeline ignores pages inside hidden directories', () => {
+  const dir = fixture()
+  mkdirSync(join(dir, '.trash'), { recursive: true })
+  writeFileSync(join(dir, '.trash', 'dsh-plugin-memory.md'), [
+    '---',
+    'title: dsh-plugin-memory 插件本体',
+    'date: 2026-10-12',
+    '---',
+    '',
+    'deleted copy',
+  ].join('\n'))
+  const { events } = buildTimeline(dir)
+  const event = events.find((entry) => entry.title.includes('0.19.4'))
+  assert.ok(event !== undefined)
+  assert.ok(event.path === undefined || !event.path.startsWith('.trash/'), `unexpected path: ${event.path}`)
+})
+

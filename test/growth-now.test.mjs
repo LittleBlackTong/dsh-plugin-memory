@@ -231,6 +231,6 @@ test('the package declares the DSH engine range the plugin actually needs', () =
   // hosts instead of shipping a half-mounted client.
   // 0.19.0: also covers the 0.2.2-rc.2 line explicitly, so default-semver
   // tools do not report the plugin as incompatible with the newer host.
-  assert.equal(PKG.engines?.dsh, '^0.2.1-rc.5 || ^0.2.2-rc.2')
+  assert.equal(PKG.engines?.dsh, '^0.2.1-rc.5 || ^0.2.2-rc.2 || ^0.2.2-rc.5')
   assert.equal(PKG.engines?.node, '>=18')
 })

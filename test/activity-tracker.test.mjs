@@ -94,3 +94,13 @@ test('attach is idempotent per agent identity', () => {
   assert.equal(tracker.hasUserSpoken('a'), true)
   tracker.dispose()
 })
+
+test('the latest user text is capped so a huge message cannot stall retrieval', () => {
+  const tracker = new ActivityTracker()
+  const a = makeAgent('a')
+  tracker.attach(a)
+  a.emitInboxInserted({ source: { kind: 'user' }, content: 'x'.repeat(5000) })
+  assert.equal(tracker.lastUserMessage('a').length, 2000)
+  tracker.dispose()
+})
+
