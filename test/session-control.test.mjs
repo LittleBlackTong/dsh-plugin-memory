@@ -21,6 +21,9 @@ function makeStore() {
  * root agents the way the plugin expects (id, session.header.cwd, ctx.effect).
  */
 function makeCtx() {
+  // Fresh gate state per test: a previous test's session override must not leak
+  // into this one (it would beat the workspace default by design).
+  rmSync(join(process.env.DSH_HOME, 'memory-sessions.json'), { force: true })
   const listeners = new Map()
   const calls = []
   const injects = []
@@ -143,6 +146,10 @@ function routeCall(route, method, url, body, rawBody) {
     })
   })
 }
+
+// Isolate the per-session gate: it stores overrides under <dshHome> and would
+// otherwise write into the developer's real ~/.dsh/memory-sessions.json.
+process.env.DSH_HOME = mkdtempSync(join(tmpdir(), 'memory-session-home-'))
 
 const BASE_CONFIG = (memoryDir) => ({
   memoryDir,

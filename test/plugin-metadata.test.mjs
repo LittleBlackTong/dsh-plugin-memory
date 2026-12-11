@@ -146,6 +146,9 @@ test('registers the config route and GET serves the resolved config', async () =
     retrievalEnabled: true,
     // 0.18.0: boot snapshot mode (issue #8).
     bootSnapshot: 'live',
+    // 0.22.1: boot budget became a real hot setting (#16).
+    bootMaxChars: 12000,
+    bootFileBudgets: {},
   })
   dispose()
 })

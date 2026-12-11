@@ -85,6 +85,10 @@ export interface MemoryConfig {
   bootSnapshot?: 'live' | 'session'
   /** 0.22.0: also inject query-ranked related memories on top of the boot block. */
   retrievalEnabled?: boolean
+  /** 0.22.1: total character budget of the boot block (hot). */
+  bootMaxChars?: number
+  /** 0.22.1: per-file character budgets for the boot block (hot). */
+  bootFileBudgets?: Record<string, number>
   /** Where per-session overrides live (default `<dshHome>/memory-sessions.json`). */
   sessionStateFile?: string
   /** Days a session override stays valid before it is pruned. Default `7`. */

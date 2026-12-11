@@ -2,6 +2,19 @@
 
 所有记录跟随 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格；版本号与 `package.json` 保持一致。
 
+## [0.22.1] - 2026-12-11
+
+### Fixed
+
+- **#17 摘要长度不一致**：模板与内嵌技能原先写「≤80 字 / ≤100 字」，而 linter 硬卡 48 字——全新库照模板写，第一条 `lint` 就是红的，`index --write` 也修不好。现在模板、技能与 linter 统一为 48 字。
+- **#16 boot 预算字段失效**：`bootMaxChars` / `bootFileBudgets` 原先只在 composition config 生效，写进 `memory.json` 会被白名单丢弃、面板也没有入口。现在它们是真正的热配置（持久化 + 面板可改 + 立即生效）。
+- **#14 中文文件名页面不盖 `last_access`**：boot 块页面引用正则原先只认 ASCII，中文库几乎全部页面漏戳。现在支持非 ASCII 路径（仍用 `known` 校验防误匹配）。
+- **#15 记忆页含 `{{...}}` 会让会话每轮挂**：三个 prompt context（boot / recent / retrieval）现在注册 `interpolate: false`，正文按字面注入，不再被当成 prompt 变量解析。
+
+### Tests
+
+- 新增 6 条回归测试（模板与 linter 一致 / 预算持久化 / 预算生效 / 中文路径 / interpolate）；390 → 396。
+
 ## [0.22.0] - 2026-11-27
 
 ### Added
