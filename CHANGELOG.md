@@ -2,6 +2,12 @@
 
 所有记录跟随 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格；版本号与 `package.json` 保持一致。
 
+## [0.22.2] - 2026-12-13
+
+### Changed
+
+- **兼容 DSH 0.3.0-rc.1**：`engines.dsh` 扩为 `^0.2.1-rc.5 || ^0.2.2-rc.2 || ^0.2.2-rc.5 || ^0.3.0-rc.1`，peer `@deepseek-ai/dsh-skill` / `dsh-system-prompt` 同步加入 `^0.3.0-rc.1`。本版本为**声明修正**（stale declaration），无需改代码：已对照 0.3.0-rc.1 的运行时契约确认 `systemPrompt.context`（含 `interpolate`）、`skills.register`、`agents.list/get`、`webServer.register`、`slots.inject/register`、`locale.register` 签名均未变，客户端工厂仍走 `window.__ModuleLoader__.load({ id, factory })`。
+
 ## [0.22.1] - 2026-12-11
 
 ### Fixed
