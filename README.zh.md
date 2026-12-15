@@ -12,9 +12,9 @@
 
 > 给 DeepSeek Harness 的长期记忆 —— 一个可迁移的 markdown 记忆库，还带一份灵魂，每次会话启动自动注入。
 
-**macOS · Windows · Linux** 全平台支持 · Node ≥ 18 · DSH `^0.2.1-rc.5` / `0.2.2-rc.2` · MIT
+**macOS · Windows · Linux** 全平台支持 · Node ≥ 18 · DSH `^0.2.1-rc.5` / `^0.2.2-rc.2` / `^0.3.0-rc.1` · MIT
 
-> **⚠️ 如果你在用 DSH 0.2.2-rc.2 或更高版本，请务必先把插件升级到 0.19.2+。** 早期 0.19.x 调用了 `ctx.agents.roots()`，而 rc.2 已换成 `list()`；这次抛错发生在 **serial** 的 `agent/created` 监听器里，会**拒绝 agent 注册**——表现就是**开启插件后无法新建会话**。0.19.2 改为兼容读取（绝不抛错），升级后需要**完全重启 DSH** 才生效。
+> **⚠️ 如果你在用 DSH 0.2.2-rc.2 或更高版本，请务必先把插件升级到 0.19.2+。** 早期 0.19.x 调用了 `ctx.agents.roots()`，而 rc.2 已换成 `list()`；这次抛错发生在 **serial** 的 `agent/created` 监听器里，会**拒绝 agent 注册**——表现就是**开启插件后无法新建会话**。0.19.2 改为兼容读取（绝不抛错），升级后需要**完全重启 DSH** 才生效。 **DSH 0.3.0-rc.1 请升级到 0.22.2+**（engines.dsh 已覆盖 `^0.3.0-rc.1`；旧版会被兼容性闸门判 incompatible 而整包跳过）。建议直接升级到最新版。
 
 > **双向兼容。** 0.19.2+ 读取 agent 注册表时**优先 `agents.roots()`、失败回退 `agents.list()`**——同一份构建既支持老宿主（0.2.1-rc.5 … 0.2.2-rc.1），也支持 rc.2。老版本 DSH 用户升级插件不会坏，rc.2 支持也不会丢掉老版本。
 
@@ -120,9 +120,13 @@ node --test                          # 全量测试
 ## 反馈与交流
 
 - **报 bug / 提需求 / 交 PR**：[提 issue](https://github.com/LittleBlackTong/dsh-plugin-memory/issues)——反馈与问题都走这里。
-- **微信群**「dsh-plugin-memory 插件沟通」：扫下面的码（二维码约 7 天过期；失效请提 issue）。
+- **交流群**「dsh-plugin-memory 插件沟通」：dsh-plugin-memory 的需求、想法、bug 都可以在这里聊，扫下面的码（二维码约 7 天过期；失效请提 issue）。
+  - **反馈方式**：直接群里留言，尽量带上「插件版本 + Harness 版本 + 复现步骤」，方便定位。
+  - **回复节奏**：群主也是研发牛马，消息不一定秒回；空了会统一看、统一升级调整，别重复催哈。
+  - **⚠️ 兼容提醒**：Harness 升级到 0.2.2-rc.2 及以上的用户，记忆插件需要 0.19.2 或更高版本；**0.3.0-rc.1 需要 0.22.2+**。建议直接升级到最新版。
+  - **🆕 最新版本 0.22.2**：0.22.0 按需检索注入（按你的问题只注入相关记忆）+ 重复页雷达 + CLI 增强（similar / episodes / consolidate）；0.21.0 时间轴重做（概览条 + 事件列表，更清晰、信息密度更高）；0.22.1 修了 4 个 issue（摘要 48 字、boot 预算热配置、中文页面路径、`{{}}` 不插值）；0.22.2 支持 DSH 0.3.0-rc.1。
 
-![dsh-plugin-memory 微信群](https://raw.githubusercontent.com/LittleBlackTong/dsh-plugin-memory/main/assets/wechat-group.png)
+![dsh-plugin-memory 交流群](https://raw.githubusercontent.com/LittleBlackTong/dsh-plugin-memory/main/assets/wechat-group.png)
 
 ## License
 

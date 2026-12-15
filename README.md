@@ -12,9 +12,9 @@
 
 > Long-term memory for DeepSeek Harness — a portable markdown memory store with a soul, injected at every session start.
 
-**macOS · Windows · Linux** · Node ≥ 18 · DSH `^0.2.1-rc.5` / `0.2.2-rc.2` · MIT
+**macOS · Windows · Linux** · Node ≥ 18 · DSH `^0.2.1-rc.5` / `^0.2.2-rc.2` / `^0.3.0-rc.1` · MIT
 
-> **⚠️ Using DSH 0.2.2-rc.2 or newer? Upgrade the plugin to 0.19.2+ first.** Early 0.19.x reads `ctx.agents.roots()`, which rc.2 replaced with `list()`; the resulting throw happens inside the **serial** `agent/created` listener, which rejects agent registration — the visible symptom is **sessions can no longer be created while the plugin is enabled**. 0.19.2 reads the registry compatibly (never throws) and the change needs a **full DSH restart** to take effect `/memory` and the panel stay offline-safe meanwhile.
+> **⚠️ Using DSH 0.2.2-rc.2 or newer? Upgrade the plugin to 0.19.2+ first.** Early 0.19.x reads `ctx.agents.roots()`, which rc.2 replaced with `list()`; the resulting throw happens inside the **serial** `agent/created` listener, which rejects agent registration — the visible symptom is **sessions can no longer be created while the plugin is enabled**. 0.19.2 reads the registry compatibly (never throws) and the change needs a **full DSH restart** to take effect `/memory` and the panel stay offline-safe meanwhile. **Using DSH 0.3.0-rc.1? Upgrade to 0.22.2+** (`engines.dsh` covers `^0.3.0-rc.1`; older builds are skipped by the compatibility gate). We recommend upgrading to the latest version.
 
 > **Compatibility is two-way.** 0.19.2+ reads the agent registry with `agents.roots()` first and falls back to `agents.list()`, so the same build runs on legacy hosts (0.2.1-rc.5 … 0.2.2-rc.1) *and* on rc.2. Upgrading the plugin never breaks an older DSH install, and rc.2 support does not drop older versions.
 
@@ -124,9 +124,13 @@ Zero build: `lib/` is runtime code as-is. CI runs both commands.
 ## Feedback & community
 
 - **Bugs / features / PRs**: [open an issue](https://github.com/LittleBlackTong/dsh-plugin-memory/issues) — that is where feedback and questions are tracked.
-- **WeChat group**「dsh-plugin-memory 插件沟通」: scan below (QR codes expire every ~7 days; open an issue if it no longer works).
+- **Community group**「dsh-plugin-memory 插件沟通」: ideas, requests and bugs about dsh-plugin-memory all belong here — scan below (QR codes expire every ~7 days; open an issue if it no longer works).
+  - **How to report**: leave a message in the group with your plugin version, Harness version and reproduction steps.
+  - **Reply pace**: the maintainer is also a working developer — messages are not answered instantly; they get read and fixed in batches. Please don't ping repeatedly.
+  - **⚠️ Compatibility**: on Harness 0.2.2-rc.2 or newer you need dsh-plugin-memory 0.19.2 or later; **0.3.0-rc.1 needs 0.22.2+**. Upgrade to the latest version.
+  - **🆕 Latest 0.22.2**: 0.22.0 adds on-demand retrieval (inject only the memories relevant to your question) + a duplicate-page radar + CLI (similar / episodes / consolidate); 0.21.0 redesigns the timeline (overview bar + event list); 0.22.1 fixes 4 issues (48-char summaries, hot boot budgets, Chinese page paths, no interpolation of memory text); 0.22.2 supports DSH 0.3.0-rc.1.
 
-![dsh-plugin-memory WeChat group](https://raw.githubusercontent.com/LittleBlackTong/dsh-plugin-memory/main/assets/wechat-group.png)
+![dsh-plugin-memory community group](https://raw.githubusercontent.com/LittleBlackTong/dsh-plugin-memory/main/assets/wechat-group.png)
 
 ## License
 
