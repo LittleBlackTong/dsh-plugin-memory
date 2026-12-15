@@ -15,6 +15,7 @@ function makeAgent(id) {
     },
   }
   agent.emitInboxInserted = (message) => listeners.get('agent/inbox/inserted')?.({ message })
+  agent.emitStatus = (status) => listeners.get('agent/status')?.({ agent, status })
   return agent
 }
 
@@ -104,3 +105,40 @@ test('the latest user text is capped so a huge message cannot stall retrieval', 
   tracker.dispose()
 })
 
+test('#12 a running turn keeps its memory seat after another session receives a user message', () => {
+  const tracker = new ActivityTracker()
+  const a = makeAgent('a')
+  const b = makeAgent('b')
+  tracker.attach(a)
+  tracker.attach(b)
+  const both = { deferUntilUserSpeaks: true, activeSessionOnly: true }
+
+  a.emitInboxInserted({ source: { kind: 'user' } })
+  a.emitStatus('running')
+  // Another session starts talking while A's turn is still in flight.
+  b.emitInboxInserted({ source: { kind: 'user' } })
+
+  assert.equal(tracker.isActive('a'), true, 'in-flight A stays eligible')
+  assert.equal(tracker.shouldInject('a', both), true)
+  assert.equal(tracker.shouldInject('b', both), true, 'the new winner is still eligible too')
+
+  // The turn ends: the single-winner rule is back.
+  a.emitStatus('idle')
+  assert.equal(tracker.isActive('a'), false)
+  assert.equal(tracker.shouldInject('a', both), false)
+  assert.equal(tracker.isActive('b'), true)
+  tracker.dispose()
+})
+
+test('#12 without agent/status events the legacy single-winner behavior is unchanged', () => {
+  const tracker = new ActivityTracker()
+  const a = makeAgent('a')
+  const b = makeAgent('b')
+  tracker.attach(a)
+  tracker.attach(b)
+  a.emitInboxInserted({ source: { kind: 'user' } })
+  b.emitInboxInserted({ source: { kind: 'user' } })
+  assert.equal(tracker.isActive('a'), false)
+  assert.equal(tracker.isActive('b'), true)
+  tracker.dispose()
+})

@@ -2,7 +2,12 @@
 
 所有记录跟随 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格；版本号与 `package.json` 保持一致。
 
-## [Unreleased]
+## [0.22.3] - 2026-12-15
+
+### Fixed
+
+- **#19 CRLF 页面被误判缺 frontmatter**：`lib/insights.js` 与 `scripts/memory.mjs` 的 `parseFrontmatter` 现在先做 `normalizeNewlines`（与 `pages.js`/`boot.js` 等一致）。Windows 编辑器保存的 CRLF 页面不再在体检/lint/status 里被当成无 frontmatter，`index --write` 也不会再把标题退化成文件名、丢掉 `salience`。
+- **#12 回合进行中保持记忆注入资格**：`ActivityTracker` 监听 `agent/status`；某个会话的回合处于 `running` 时，即使别的会话随后收到用户消息，它仍保持 `activeSessionOnly` 的注入资格（`/memory off` 等 session 开关仍在更前面判定，即时生效）。回合结束（`idle`）后回到原来的「最近开口者单胜者」规则；宿主机不发 `agent/status` 时行为不变。
 
 ### Docs
 

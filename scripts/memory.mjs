@@ -25,7 +25,7 @@ import {
 import { join, resolve, relative, basename, sep } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { tmpdir, homedir } from 'node:os'
-import { expandPath } from '../lib/paths.js'
+import { expandPath, normalizeNewlines } from '../lib/paths.js'
 import { createHash } from 'node:crypto'
 import { ensureMemoryScaffold } from '../lib/scaffold.js'
 import { touchPages, accessSummary, today, listPagesWithMeta } from '../lib/pages.js'
@@ -68,6 +68,8 @@ function pages(store) {
 }
 
 function parseFrontmatter(text) {
+  // CRLF-saved pages (Windows editors) must parse like LF ones (#19).
+  text = normalizeNewlines(text)
   if (!text.startsWith('---')) return {}
   const end = text.indexOf('\n---', 3)
   if (end < 0) return {}
