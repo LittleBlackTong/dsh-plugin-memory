@@ -35,6 +35,8 @@ import { runCheckup, formatCheckup, hasWork } from '../lib/checkup.js'
 import { searchMemory } from '../lib/retrieval.js'
 import { findDuplicatePages, similarPages } from '../lib/similarity.js'
 import { buildTimeline } from '../lib/timeline.js'
+import { createStateCard, setState, loadStateCard, listStateCards, resolveState, formatStateRows, STATE_STATUSES } from '../lib/state-cards.js'
+import { recordFeedback, readFeedback, VERDICTS } from '../lib/feedback.js'
 
 
 const META = new Set(['SOUL.md', 'MEMORY.md', 'BOOTSTRAP.md', 'index.md', 'log.md'])
@@ -667,6 +669,65 @@ function selfTest() {
   process.exit(failures.length === 0 ? 0 : 1)
 }
 
+// ---------------- state cards & explicit feedback ----------------
+
+function flagValue(args, name, fallback = '') {
+  const i = args.indexOf('--' + name)
+  return i >= 0 && i + 1 < args.length ? args[i + 1] : fallback
+}
+
+function cmdState(store, args) {
+  const action = args[0] || 'list'
+  if (action === 'list') {
+    const cards = listStateCards(store)
+    for (const { id, card } of cards) console.log(id + '  ·  ' + card.title + '  ·  ' + [...card.events.values()].reduce((n, rows) => n + rows.length, 0) + ' transition(s)')
+    if (cards.length === 0) console.log('no state cards yet (state set <id> <key> <value> ...)')
+    return
+  }
+  if (action === 'show') {
+    if (!args[1]) fail('state show needs a card id')
+    const card = loadStateCard(store, args[1])
+    if (!card) fail('state card not found: ' + args[1])
+    const asOf = flagValue(args, 'as-of') || undefined
+    console.log('# ' + card.title + (asOf ? ' (as of ' + asOf + ')' : ''))
+    const text = formatStateRows(card, { asOf })
+    console.log(text || '(no values yet)')
+    return
+  }
+  if (action === 'set') {
+    if (args.length < 4) fail('state set needs <id> <key> <value>')
+    const [id, key, value] = args.slice(1, 4)
+    const status = flagValue(args, 'status', 'active')
+    if (!STATE_STATUSES.has(status)) fail('status must be active, retired or unresolved')
+    try {
+      const r = setState(store, { id, key, value, status, date: flagValue(args, 'date', today()), reason: flagValue(args, 'reason'), evidence: flagValue(args, 'evidence') })
+      console.log((r.changed ? 'updated ' : 'unchanged ') + r.file + '  ·  ' + key + ' = ' + r.current.value + ' (' + r.current.status + ', ' + r.current.date + ', r' + r.current.rev + ')')
+    } catch (error) { fail(error.message) }
+    return
+  }
+  fail('usage: state [list|show <id> [--as-of date]|set <id> <key> <value> [--status active|retired|unresolved] [--date date] [--reason text] [--evidence source]]')
+}
+
+function cmdFeedback(store, args) {
+  const action = args[0] || 'show'
+  if (action === 'record') {
+    if (args.length < 3) fail('feedback record needs <page> <verdict>')
+    try {
+      const e = recordFeedback(store, { path: args[1].replace(/\\/g, '/'), verdict: args[2] })
+      console.log('recorded ' + e.verdict + ' for ' + e.path)
+    } catch (error) { fail(error.message) }
+    return
+  }
+  if (action === 'show') {
+    const ledger = readFeedback(store)
+    const only = args[1]
+    if (ledger.size === 0) { console.log('no explicit feedback yet'); return }
+    for (const [page, row] of ledger) if (!only || page === only.replace(/\\/g, '/')) console.log(page + '  ·  ✔ ' + row.positive + '  ✘ ' + row.negative + '  — ' + row.neutral + (row.lastAt ? '  ·  last ' + row.lastAt : ''))
+    return
+  }
+  fail('usage: feedback [show [page]|record <page> <' + Object.keys(VERDICTS).join('|') + '>]')
+}
+
 // ---------------- main ----------------
 
 const args = process.argv.slice(2)
@@ -692,6 +753,8 @@ if (args[0] === '--self-test') {
   doctor                   environment check-up: scaffold, orphans, git, boot budget + fixes
   status                   health summary
   pack [out.tar.gz]        export portable archive + manifest
+  state [list|show|set]    sourced current-value cards + point-in-time lookup
+  feedback [show|record]   explicit outcome ledger; injections alone never count
   unpack <archive> [--force]  restore archive
 Store: $MEMORY_DIR or ./.memory or ~/.memory (current: ${store})`
   switch (args[0]) {
@@ -708,6 +771,8 @@ Store: $MEMORY_DIR or ./.memory or ~/.memory (current: ${store})`
     case 'lint': cmdLint(store); break
     case 'doctor': cmdDoctor(store); break
     case 'status': cmdStatus(store); break
+    case 'state': cmdState(store, args.slice(1)); break
+    case 'feedback': cmdFeedback(store, args.slice(1)); break
     case 'pack': cmdPack(store, args[1]); break
     case 'unpack': cmdUnpack(store, args[1], args.includes('--force')); break
     default: console.log(help)

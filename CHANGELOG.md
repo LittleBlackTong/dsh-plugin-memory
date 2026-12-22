@@ -2,6 +2,15 @@
 
 所有记录跟随 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格；版本号与 `package.json` 保持一致。
 
+## [0.23.0] - 2026-12-22
+
+### Added
+
+- **可选治理检索（默认关闭）**：`retrievalGovernance: true` 为自动相关记忆注入启用证据诊断、窄范围的当前值更新重排与显式反馈；`retrievalAbstain` 默认 `false`，保留重排与诊断；确需低支持度不注入时才显式开启证据门。经典 BM25F、显式 `search` 与固定 boot 层不变。
+- **状态卡与点时查询**：`dsh-memory state set/list/show [--as-of]` 维护隐藏的显式正本与沿革；不自动抽取，不混入 BM25。
+- **显式反馈账本**：`dsh-memory feedback record/show` 只在本机追加支持、确认、错误、过时、未采用；未采用不加分。详见 `docs/GOVERNANCE.md`。
+- 新增治理/状态卡/反馈及真实注入与 CLI 集成测试。
+
 ## [0.22.3] - 2026-12-15
 
 ### Fixed

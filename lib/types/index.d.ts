@@ -85,6 +85,10 @@ export interface MemoryConfig {
   bootSnapshot?: 'live' | 'session'
   /** 0.22.0: also inject query-ranked related memories on top of the boot block. */
   retrievalEnabled?: boolean
+  /** Opt-in governed automatic injection: evidence diagnostics, current-fact conflict resolution and diagnostics. Default `false`. */
+  retrievalGovernance?: boolean
+  /** With governance on, optionally omit weak-evidence automatic hints. Default `false`; enable only after checking false-abstention trade-offs. Explicit search remains un-gated. */
+  retrievalAbstain?: boolean
   /** 0.22.1: total character budget of the boot block (hot). */
   bootMaxChars?: number
   /** 0.22.1: per-file character budgets for the boot block (hot). */
@@ -156,6 +160,10 @@ export interface MemorySettings {
   bootSnapshot?: 'live' | 'session'
   /** 0.22.0: also inject query-ranked related memories on top of the boot block. */
   retrievalEnabled?: boolean
+  /** Opt-in governed automatic injection: evidence diagnostics, current-fact conflict resolution and diagnostics. Default `false`. */
+  retrievalGovernance?: boolean
+  /** With governance on, optionally omit weak-evidence automatic hints. Default `false`; enable only after checking false-abstention trade-offs. Explicit search remains un-gated. */
+  retrievalAbstain?: boolean
 }
 
 /** Schemastery schema for {@link MemorySettings}. */
