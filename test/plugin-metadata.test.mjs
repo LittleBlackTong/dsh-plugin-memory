@@ -144,6 +144,7 @@ test('registers the config route and GET serves the resolved config', async () =
     // 0.14.0: per-session gate — workspaces that default to memory off.
     disabledWorkspaces: [],
     retrievalEnabled: true,
+    retrievalGovernance: false,
     // 0.18.0: boot snapshot mode (issue #8).
     bootSnapshot: 'live',
     // 0.22.1: boot budget became a real hot setting (#16).
