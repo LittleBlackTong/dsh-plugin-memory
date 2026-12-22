@@ -22,8 +22,7 @@ All keys below are read from the composition layer (`cordis.patch.yml`) unless m
 | `disabledWorkspaces` **hot** | `[]` | Session cwd patterns that default to memory off (`~` expanded, path-boundary match, case-insensitive on Windows) |
 | `bootSnapshot` **hot** | `live` | `live` re-reads the store every turn; `session` freezes the boot block for the session (mid-session writes apply from the next session) so the prompt-prefix cache stays hit |
 | `retrievalEnabled` **hot** | `true` | Also inject the top 2-3 pages related to the latest user message (BM25F, `lib/retrieval.js`); off keeps the fixed boot block alone |
-| `retrievalGovernance` **hot** | `false` | Opt in to governed related-memory injection: evidence diagnostics, narrow current-update resolution, explicit feedback. Classic BM25F stays the default. See [GOVERNANCE.md](GOVERNANCE.md) |
-| `retrievalAbstain` **hot** | `false` | Opt in to withholding related-memory hints below the evidence-support gate when governance is on. It trades fewer weak hints for possible false abstentions on positive questions. Has no effect on classic search or the fixed boot block |
+| `retrievalGovernance` **hot** | `false` | Opt in to governed related-memory injection: soft evidence diagnostics and aspect-aware reranking, narrow current-update resolution, sourced constraint reminders, explicit feedback. Classic BM25F stays the default. See [GOVERNANCE.md](GOVERNANCE.md) |
 | `bootFiles` | `[SOUL.md, MEMORY.md, index.md]` | Files injected at session start |
 | `bootMaxChars` | `12000` | Total boot-block character budget |
 | `bootFileBudgets` | — | Per-file caps, e.g. `{ index.md: 3500 }` |
@@ -42,7 +41,7 @@ All keys below are read from the composition layer (`cordis.patch.yml`) unless m
 
 ## Settings panel
 
-Eighteen **hot** keys are editable under **Settings → Memory** and apply immediately: `enabled`, `memoryDir`, `autoInject`, `bootSnapshot`, `deferUntilUserSpeaks`, `activeSessionOnly`, `registerSkill`, `recallEnabled`, `recallIntervalMinMinutes`, `recallIntervalMaxMinutes`, `recallMaxPerSession`, `proactiveCooldownSeconds`, `toneGuideEnabled`, `toneIntensity`, `growthRecapEnabled`, `growthRecapIntervalDays`, `disabledWorkspaces`, `retrievalEnabled`. Changing `memoryDir` scaffolds the new store automatically (when `scaffold: true`). `retrievalGovernance` and `retrievalAbstain` are hot through `memory.json` / the config store but have no panel controls yet; classic retrieval is their default. Everything else is composition-layer and needs a restart.
+Eighteen **hot** keys are editable under **Settings → Memory** and apply immediately: `enabled`, `memoryDir`, `autoInject`, `bootSnapshot`, `deferUntilUserSpeaks`, `activeSessionOnly`, `registerSkill`, `recallEnabled`, `recallIntervalMinMinutes`, `recallIntervalMaxMinutes`, `recallMaxPerSession`, `proactiveCooldownSeconds`, `toneGuideEnabled`, `toneIntensity`, `growthRecapEnabled`, `growthRecapIntervalDays`, `disabledWorkspaces`, `retrievalEnabled`. Changing `memoryDir` scaffolds the new store automatically (when `scaffold: true`). `retrievalGovernance` is hot through `memory.json` / the config store but have no panel controls yet; classic retrieval is their default. Everything else is composition-layer and needs a restart.
 
 The panel also has a **Review now** button (a control, not a setting): it sends one growth recap immediately, still respecting the shared speech floor, and reports the outcome (sending / sent / deferred / session busy / no content / disabled / failed) for 5 seconds.
 

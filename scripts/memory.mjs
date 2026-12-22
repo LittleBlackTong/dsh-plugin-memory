@@ -37,6 +37,7 @@ import { findDuplicatePages, similarPages } from '../lib/similarity.js'
 import { buildTimeline } from '../lib/timeline.js'
 import { createStateCard, setState, loadStateCard, listStateCards, resolveState, formatStateRows, STATE_STATUSES } from '../lib/state-cards.js'
 import { recordFeedback, readFeedback, VERDICTS } from '../lib/feedback.js'
+import { setConstraint, listConstraintCards, loadConstraintCard, formatConstraintRows } from '../lib/constraints.js'
 
 
 const META = new Set(['SOUL.md', 'MEMORY.md', 'BOOTSTRAP.md', 'index.md', 'log.md'])
@@ -728,6 +729,41 @@ function cmdFeedback(store, args) {
   fail('usage: feedback [show [page]|record <page> <' + Object.keys(VERDICTS).join('|') + '>]')
 }
 
+function cmdConstraint(store, args) {
+  const action = args[0] || 'list'
+  if (action === 'list') {
+    const cards = listConstraintCards(store)
+    for (const { id, card } of cards) console.log(id + '  ·  ' + card.title + '  ·  ' + [...card.events.values()].reduce((n, rows) => n + rows.length, 0) + ' rule(s)')
+    if (cards.length === 0) console.log('no constraint cards yet (constraint set <id> <key> <subject> <relation> <required|forbidden> ...)')
+    return
+  }
+  if (action === 'show') {
+    if (!args[1]) fail('constraint show needs a card id')
+    const card = loadConstraintCard(store, args[1])
+    if (!card) fail('constraint card not found: ' + args[1])
+    const asOf = flagValue(args, 'as-of') || undefined
+    console.log('# ' + card.title + (asOf ? ' (as of ' + asOf + ')' : ''))
+    let text = ''
+    try { text = formatConstraintRows(card, { asOf }) } catch (error) { fail(error.message) }
+    console.log(text || '(no constraints yet)')
+    return
+  }
+  if (action === 'set') {
+    if (args.length < 6) fail('constraint set needs <id> <key> <subject> <relation> <required|forbidden>')
+    try {
+      const r = setConstraint(store, {
+        id: args[1], key: args[2], subject: args[3], relation: args[4], polarity: args[5],
+        condition: flagValue(args, 'condition') || '', status: flagValue(args, 'status') || 'active',
+        date: flagValue(args, 'date') || new Date().toISOString().slice(0, 10),
+        reason: flagValue(args, 'reason') || '', evidence: flagValue(args, 'evidence') || '',
+      })
+      console.log((r.changed ? 'saved ' : 'unchanged ') + r.card.title + ' · ' + r.current.key + ' [' + r.current.polarity + '] rev ' + r.current.rev)
+    } catch (error) { fail(error.message) }
+    return
+  }
+  fail('usage: constraint [list|show <id> [--as-of date]|set <id> <key> <subject> <relation> <required|forbidden> [--condition text] [--status active|retired|unresolved] [--date date] [--reason text] [--evidence source]]')
+}
+
 // ---------------- main ----------------
 
 const args = process.argv.slice(2)
@@ -755,6 +791,7 @@ if (args[0] === '--self-test') {
   pack [out.tar.gz]        export portable archive + manifest
   state [list|show|set]    sourced current-value cards + point-in-time lookup
   feedback [show|record]   explicit outcome ledger; injections alone never count
+  constraint [list|show|set]  sourced required/forbidden rules + point-in-time lookup
   unpack <archive> [--force]  restore archive
 Store: $MEMORY_DIR or ./.memory or ~/.memory (current: ${store})`
   switch (args[0]) {
@@ -773,6 +810,7 @@ Store: $MEMORY_DIR or ./.memory or ~/.memory (current: ${store})`
     case 'status': cmdStatus(store); break
     case 'state': cmdState(store, args.slice(1)); break
     case 'feedback': cmdFeedback(store, args.slice(1)); break
+    case 'constraint': cmdConstraint(store, args.slice(1)); break
     case 'pack': cmdPack(store, args[1]); break
     case 'unpack': cmdUnpack(store, args[1], args.includes('--force')); break
     default: console.log(help)

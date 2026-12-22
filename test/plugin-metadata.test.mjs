@@ -145,7 +145,6 @@ test('registers the config route and GET serves the resolved config', async () =
     disabledWorkspaces: [],
     retrievalEnabled: true,
     retrievalGovernance: false,
-    retrievalAbstain: false,
     // 0.18.0: boot snapshot mode (issue #8).
     bootSnapshot: 'live',
     // 0.22.1: boot budget became a real hot setting (#16).

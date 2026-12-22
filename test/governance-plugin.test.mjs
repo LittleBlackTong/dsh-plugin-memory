@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
 import plugin from '../lib/index.js'
+import { setConstraint } from '../lib/constraints.js'
 
 function fixture() {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-memory-govern-inject-'))
@@ -52,11 +53,32 @@ test('governance promotion flows through the real auto-injection segment', () =>
   try { h.speak('http.port 当前默认监听端口是多少？'); const text = h.text(); assert.ok(text.includes('projects/new.md')); assert.ok(text.indexOf('projects/new.md') < text.indexOf('projects/old.md'), text) } finally { h.dispose(); rmSync(h.dir, { recursive: true, force: true }) }
 })
 
-test('governance support gate omits weak hints from automatic injection only', () => {
-  const h = harness({ retrievalGovernance: true, retrievalAbstain: true })
-  try { h.speak('火星殖民反应堆预算'); assert.equal(h.text(), '') } finally { h.dispose(); rmSync(h.dir, { recursive: true, force: true }) }
-  const off = harness({ retrievalGovernance: true, retrievalAbstain: false })
-  try { off.speak('http.port 当前默认监听端口是多少？'); assert.ok(off.text().includes('projects/new.md')) } finally { off.dispose(); rmSync(off.dir, { recursive: true, force: true }) }
+test('governed auto-injection ignores obsolete abstention flags and keeps weak leads as advisory', () => {
+  const h = harness({ retrievalGovernance: true })
+  try {
+    h.speak('http.port 量子计算机火星殖民反应堆预算')
+    const text = h.text()
+    assert.ok(text.includes('projects/old.md') || text.includes('projects/new.md'), text)
+    assert.ok(text.includes('只是线索'), text)
+  } finally { h.dispose(); rmSync(h.dir, { recursive: true, force: true }) }
+})
+
+test('explicit constraint cards are injected only under governance, preserving stored polarity', () => {
+  const classic = harness()
+  try {
+    setConstraint(classic.dir, { id: 'safety', key: 'autostart', subject: '启动流程', relation: '自动开启 SnowLuma 清理', polarity: 'forbidden', condition: '批量导入', date: '2026-12-01', evidence: 'policies/safety.md' })
+    classic.speak('启动流程中自动开启 SnowLuma 清理可以吗？')
+    assert.ok(!classic.text().includes('约束（'))
+  } finally { classic.dispose(); rmSync(classic.dir, { recursive: true, force: true }) }
+  const h = harness({ retrievalGovernance: true })
+  try {
+    setConstraint(h.dir, { id: 'safety', key: 'autostart', subject: '启动流程', relation: '自动开启 SnowLuma 清理', polarity: 'forbidden', condition: '批量导入', date: '2026-12-01', evidence: 'policies/safety.md' })
+    h.speak('启动流程中自动开启 SnowLuma 清理可以吗？')
+    const text = h.text()
+    assert.ok(text.includes('约束（forbidden'), text)
+    assert.ok(text.includes('批量导入') && text.includes('policies/safety.md'), text)
+    assert.ok(text.length <= 900 + 30)
+  } finally { h.dispose(); rmSync(h.dir, { recursive: true, force: true }) }
 })
 
 test('memory CLI state and feedback commands work end-to-end in an isolated store', () => {
@@ -76,5 +98,14 @@ test('memory CLI state and feedback commands work end-to-end in an isolated stor
     assert.match(cli('feedback', 'record', 'projects/new.md', 'supported'), /recorded supported/)
     assert.match(cli('feedback', 'record', 'projects/new.md', 'supported'), /recorded supported/)
     assert.match(cli('feedback', 'show'), /projects\/new\.md.*2.*0.*0/)
+    out = cli('constraint', 'set', 'safety', 'autostart', '启动流程', '自动开启 SnowLuma 清理', 'forbidden', '--condition', '批量导入', '--date', '2026-12-01', '--evidence', 'policies/safety.md')
+    assert.match(out, /saved .*autostart \[forbidden\] rev 1/)
+    assert.match(cli('constraint', 'list'), /safety.*1 rule/)
+    const shown = cli('constraint', 'show', 'safety')
+    assert.match(shown, /\[forbidden\].*批量导入.*policies\/safety\.md/)
+    out = cli('constraint', 'set', 'safety', 'autostart', '启动流程', '自动开启 SnowLuma 清理', 'required', '--condition', '人工确认后', '--date', '2026-12-02', '--evidence', 'policies/safety-v2.md')
+    assert.match(out, /autostart \[required\] rev 2/)
+    const prior = cli('constraint', 'show', 'safety', '--as-of', '2026-12-01')
+    assert.match(prior, /\[forbidden\]/); assert.doesNotMatch(prior, /\[required\]/)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })
