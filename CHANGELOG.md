@@ -2,6 +2,12 @@
 
 所有记录跟随 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格；版本号与 `package.json` 保持一致。
 
+## [0.22.4] - 2026-12-27
+
+### Changed
+
+- **兼容 DSH 0.4.0-rc.1**：`engines.dsh` 扩为 `^0.2.1-rc.5 || ^0.2.2-rc.2 || ^0.2.2-rc.5 || ^0.3.0-rc.1 || ^0.4.0-rc.1`，peer `@deepseek-ai/dsh-skill` / `dsh-system-prompt` 同步加入 `^0.4.0-rc.1`。对照 0.4.0-rc.1 的升级指南逐项核对：与本插件有关的只有 `cordis-event-options`（`ctx.on()`/`ctx.once()` 第三参数改为 EventOptions 对象，不再接受布尔值）——插件里所有 `ctx.on` 都是两参数调用，不受影响；`systemPrompt.context`（`interpolate` / `required` 字段）、`skills.register`、`agents.list/get`、`agent/status`（`idle ⇄ running`）、`agent/created`、`agent/inbox/inserted`、`webServer.register` 的签名均未变。无需改代码。
+
 ## [0.22.3] - 2026-12-15
 
 ### Fixed
