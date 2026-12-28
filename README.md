@@ -48,10 +48,10 @@ then install **Memory** from the list. (A JSON index in the official format, ser
 - **A companion** — digest nudge, proactive recall, weekly growth recap, context-sensitive tone; shared speech floor with other proactive plugins.
 - **Portable** — plain markdown + git, `pack`/`unpack`, optional auto-commit.
 - **Memory graph** — interactive 3D sphere: rotate / zoom / drag nodes, search-to-focus, hover or click to light up neighbours; select a node → **Reveal in Finder** or **Copy path**; **double-click a node to open its file in the DSH sidebar** (falls back to the OS file manager).
-- **On-demand retrieval** — a dependency-free BM25F index over the pages (Chinese 2/3/4-grams + EN/CN synonyms) injects only the 2-3 pages related to your latest message, on top of the boot block; exposed as `GET /api/memory/search` and `dsh-memory search`. Off with one switch in Settings.
+- **On-demand retrieval** — a dependency-free BM25F index over the pages (Chinese 2/3/4-grams + EN/CN synonyms) injects only the 2-3 pages related to your latest message, on top of the boot block; exposed as `GET /api/memory/search` and `dsh-memory search`. Greetings/acknowledgements and low-signal chat are skipped (two-term coverage + minimum score); `salience: 3`, `superseded`/`archived` and `archive/` pages are down-weighted; add store-local aliases in `.synonyms.json` (`{"key": ["alias"]}`). Off with one switch in Settings.
 - **Duplicate radar** — `checkup` flags near-duplicate pages (token-set similarity) and points at the merge candidates.
 - **Timeline** — the same store as an event log with a density overview bar: pick last 7 days / last 30 days / all, search by title/date/kind, filter by event type, click a day bar to jump; double-click an event to open its page (falls back to `log.md`); follows the light/dark DSH theme.
-- **Health tools** — dashboard, `checkup`, `lint`, `doctor`, automatic `last_access` stamping.
+- **Health tools** — dashboard, `checkup`, `lint`, `doctor`, automatic `last_access` stamping of pages actually recalled (boot content pages + retrieval hits, never index links).
 - **Zero build, bilingual panel, hot-editable config.**
 
 ## Screenshots

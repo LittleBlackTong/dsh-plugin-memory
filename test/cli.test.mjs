@@ -68,6 +68,42 @@ test('query filters on frontmatter instead of guessing keywords', () => {
   }
 })
 
+test('query --stale selects old and never-accessed pages, not fresh ones', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'memory-cli-stale-'))
+  try {
+    run(['init', dir])
+    const day = (offset) => {
+      const d = new Date()
+      d.setHours(0, 0, 0, 0)
+      d.setDate(d.getDate() + offset)
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    }
+    writeFileSync(join(dir, 'user', 'fresh.md'), [
+      '---', 'title: 新页', 'date: 2026-01-01', 'type: user', 'salience: 1',
+      `last_access: ${day(-5)}`, 'tags: []', 'sources: []', '---', '', '刚看过', '',
+    ].join('\n'), 'utf8')
+    writeFileSync(join(dir, 'user', 'old.md'), [
+      '---', 'title: 旧页', 'date: 2026-01-01', 'type: user', 'salience: 2',
+      `last_access: ${day(-120)}`, 'tags: []', 'sources: []', '---', '', '很久没看', '',
+    ].join('\n'), 'utf8')
+    writeFileSync(join(dir, 'decisions', 'never.md'), [
+      '---', 'title: 没戳过', 'date: 2026-01-01', 'type: decision', 'salience: 2',
+      'tags: []', 'sources: []', '---', '', '从没记录访问', '',
+    ].join('\n'), 'utf8')
+    writeFileSync(join(dir, 'index.md'), [
+      '- [新页](user/fresh.md)', '- [旧页](user/old.md)', '- [没戳过](decisions/never.md)', '',
+    ].join('\n'), 'utf8')
+    const out = run(['query', '--stale'], { store: dir })
+    // Before the fix every page had an undefined daysSinceAccess and matched.
+    assert.match(out, /2\/3 pages \(stale\)/)
+    assert.match(out, /user\/old\.md/)
+    assert.match(out, /decisions\/never\.md/)
+    assert.ok(!out.includes('user/fresh.md'), 'fresh pages must not be reported stale')
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
 // ── doctor (2026-10-16) ────────────────────────────────────────────────────
 //
 // `doctor` is the one command you run when something feels off: it checks the

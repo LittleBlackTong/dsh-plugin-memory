@@ -6,7 +6,7 @@ The plugin owns the **workflow**, never the **data format**.
 dsh-plugin-memory (this plugin)
 ├── lib/index.js             # Cordis entry: boot injection + skill registration + settings hot-edits
 ├── lib/boot.js              # boot block rendering (SOUL/MEMORY/index + recent log, per-file budget)
-├── lib/pages.js             # page access accounting (last_access stamping)
+├── lib/pages.js             # page access accounting (last_access stamping; index links are not reads)
 ├── lib/insights.js          # health-dashboard data layer (read-only)
 ├── lib/activity-tracker.js  # the two polite gates: has the user spoken + active session
 ├── lib/digest-guard.js      # anti-laziness digest nudge
@@ -19,7 +19,7 @@ dsh-plugin-memory (this plugin)
 ├── lib/scaffold.js          # store scaffolding (templates created, never overwritten)
 ├── lib/client.js            # client half: "Memory" settings section, dashboard, graph
 ├── skills/memory.md         # embedded skill's operating protocol
-├── lib/retrieval.js        # BM25F index + on-demand search (0.22.0)
+├── lib/retrieval.js        # BM25F index + on-demand search (0.22.0; noise gate + salience/status weights 0.22.5)
 ├── lib/similarity.js       # near-duplicate detection (0.22.0)
 └── scripts/memory.mjs       # CLI: init/search/similar/episodes/consolidate/touch/lint/status/checkup/pack/unpack
 ```
