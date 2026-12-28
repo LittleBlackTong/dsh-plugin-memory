@@ -2,6 +2,26 @@
 
 所有记录跟随 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格；版本号与 `package.json` 保持一致。
 
+## [Unreleased]
+
+### Fixed
+
+- **`last_access` 假刷**：新会话首条消息不再把 `index.md` 里链接的页面整表戳成当天。只有真正把正文交给模型的页面才记访问：`bootFiles` 中实际是页面的文件（默认 meta 不算）+ 按需检索中真正进入注入块的命中页（`selectRenderedRetrievalHits`）；显式 `dsh-memory touch` 不受影响。
+- **`trackPageAccess` 不可配置**：`Config` / `SettingsSchema` / `FIELDS` / `base` / `load` / `update` 全链路补上 `trackPageAccess`，组合层与 `memory.json`（热设置/面板）都能关掉自动戳记；`lib/index.js` 改用解析后的设置判断。
+- **组合层 `bootSnapshot` 被丢弃**：`lib/index.js` 的 store base 漏传 `bootSnapshot`，`cordis.patch.yml` 写 `session` 不生效；现按组合层传入（`live|session`），并去掉重复的 `retrievalEnabled` 键。
+- **`query --stale` 永远返回全部页**：CLI 读的是不存在的 `daysSinceAccess`；改为按 `last_access` 计算，缺失/非法日期视作从未访问。
+- **检索噪声**：跳过问候/附和（`嗯`、`好的`、`继续`、`ok` 等）与过短查询；多词查询至少命中 2 个不同查询词并过最低分（单字词不设绝对门槛）；按 `salience`（1 > 2 > 3）、`status`（`superseded`/`archived` 降权）与 `archive/` 路径降权；根目录点文件（如 `.handoff.md`）不再进检索索引。
+
+### Added
+
+- 每个库可用 `.synonyms.json` 追加自定义同义词（`{ "key": ["别名"] }`，坏文件静默忽略）；`searchMemory` 支持 `minScore` / `minMatchedTokens` / `synonyms` / `weights` 选项覆盖默认值。
+- 测试：page-access 改为覆盖「index 链接不算读 / boot 内容页只戳一次 / 组合层与热设置开关 / 召回命中才戳」；新增检索噪声、权重、同义词、隐藏文件与 `query --stale` 回归；组合层 `bootSnapshot` 回归。
+
+### Docs
+
+- README / README.zh / CONFIGURATION / DESIGN 同步 `trackPageAccess` 新语义、检索过滤与 `.synonyms.json`；`lib/types/index.d.ts` 补 `trackPageAccess` 与 `searchMemory` 选项。
+
+
 ## [0.22.4] - 2026-12-27
 
 ### Changed

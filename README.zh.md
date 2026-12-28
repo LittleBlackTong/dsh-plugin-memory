@@ -48,10 +48,10 @@ https://raw.githubusercontent.com/LittleBlackTong/dsh-plugin-memory/main/docs/ma
 - **像个搭子** —— digest 提醒、主动追忆、每周成长回顾、按语境调语气；与其它主动插件共享发言权仲裁。
 - **可迁移** —— 纯 markdown + git，`pack`/`unpack` 搬家，可选自动提交。
 - **记忆图谱** —— 可交互 3D 球面：旋转/缩放/拖节点整理、搜索定位、悬停或点击点亮邻居；选中节点可 **在 Finder 中显示** 或 **复制路径**；**双击节点直接在 DSH 侧栏打开该文件**（打不开时回退系统文件管理器）。
-- **按需检索** —— 内置 BM25F 索引（中文 2/3/4-gram + 中英同义词），按你最近一条消息只注入最相关的 2-3 页；`GET /api/memory/search` + `dsh-memory search`；设置面板一键关闭。
+- **按需检索** —— 内置 BM25F 索引（中文 2/3/4-gram + 中英同义词），按你最近一条消息只注入最相关的 2-3 页；问候/附和与低信息闲聊不检索（两词覆盖 + 最低分门槛），`salience: 3`、`superseded`/`archived` 与 `archive/` 页面降权；可在记忆库放 `.synonyms.json`（`{ "key": ["别名"] }`）自定义同义词；`GET /api/memory/search` + `dsh-memory search`；设置面板一键关闭。
 - **重复页雷达** —— `checkup` 用 token 相似度标出近似页面，提示合并。
 - **时间轴** —— 概览条 + 事件列表：按天密度的概览条点击跳转，主区域按日期倒序列出事件（类型徽标 / 完整标题 / 关联页面，双击打开）；支持最近 7 天 / 30 天 / 全部、标题/日期/类型搜索、5 类事件过滤；深浅主题自适应。
-- **健康工具** —— 看板、`checkup`、`lint`、`doctor`、自动 `last_access`。
+- **健康工具** —— 看板、`checkup`、`lint`、`doctor`、自动 `last_access`（只戳真正注入的页：boot 内容页 + 按需检索命中，不刷 index 链接）。
 - **零构建、面板双语、配置热改。**
 
 ## 界面预览

@@ -131,6 +131,7 @@ test('registers the config route and GET serves the resolved config', async () =
     registerSkill: true,
     deferUntilUserSpeaks: true,
     activeSessionOnly: true,
+    trackPageAccess: true,
     recallEnabled: true,
     recallIntervalMinMinutes: 30,
     recallIntervalMaxMinutes: 240,
@@ -428,6 +429,33 @@ test('bootSnapshot: session freezes the boot text; live re-reads the store', asy
   result = await routeCall(route, 'POST', JSON.stringify({ bootSnapshot: 'live' }))
   assert.equal(result.status, 200)
   assert.match(bootSeg().text({ agent }), /soul v3/, 'switching back to live re-reads')
+  dispose()
+})
+
+test('composition-layer bootSnapshot reaches the resolved store (0.22.5)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-memory-snapshot-compose-'))
+  const cfg = {
+    ...CFG,
+    memoryDir: dir,
+    configFile: join(dir, 'memory.json'),
+    deferUntilUserSpeaks: false,
+    activeSessionOnly: false,
+    bootSnapshot: 'session',
+  }
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'SOUL.md'), '# soul composed\n')
+  const { ctx, calls } = makeFakeCtx()
+  const dispose = plugin(ctx, cfg)
+  const bootSeg = () => calls
+    .filter(([service, value]) => service === 'systemPrompt' && value.name === 'memory-boot')
+    .at(-1)[1]
+  const agent = { id: 'agent-snapshot-compose', session: { header: { cwd: process.cwd() } } }
+  const first = bootSeg().text({ agent })
+  assert.match(first, /soul composed/)
+  writeFileSync(join(dir, 'SOUL.md'), '# soul changed after start\n')
+  // Before the fix the composition-layer bootSnapshot was dropped from the
+  // store base, so the block stayed live and the prefix-cache pin was lost.
+  assert.equal(bootSeg().text({ agent }), first, 'session snapshot survives later turns')
   dispose()
 })
 

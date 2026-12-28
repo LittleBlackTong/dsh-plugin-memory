@@ -85,6 +85,8 @@ export interface MemoryConfig {
   bootSnapshot?: 'live' | 'session'
   /** 0.22.0: also inject query-ranked related memories on top of the boot block. */
   retrievalEnabled?: boolean
+  /** 0.22.5: stamp last_access only on pages whose content the model received (hot). */
+  trackPageAccess?: boolean
   /** 0.22.1: total character budget of the boot block (hot). */
   bootMaxChars?: number
   /** 0.22.1: per-file character budgets for the boot block (hot). */
@@ -156,6 +158,8 @@ export interface MemorySettings {
   bootSnapshot?: 'live' | 'session'
   /** 0.22.0: also inject query-ranked related memories on top of the boot block. */
   retrievalEnabled?: boolean
+  /** 0.22.5: stamp last_access only on pages whose content the model received (hot). */
+  trackPageAccess?: boolean
 }
 
 /** Schemastery schema for {@link MemorySettings}. */
@@ -355,7 +359,19 @@ export function buildMemoryIndex(memoryDir: string): { docs: object[]; df: Map<s
 export function searchMemory(
   memoryDir: string,
   query: string,
-  options?: { limit?: number },
+  options?: {
+    limit?: number
+    index?: object
+    includeSnippet?: boolean
+    /** Per-call override of the minimum final score (default: 2.0 multi-term, 0 single-term). */
+    minScore?: number
+    /** Distinct query terms a multi-term message must hit (default 2). */
+    minMatchedTokens?: number
+    /** Custom synonym groups on top of the built-ins; default reads <memoryDir>/.synonyms.json. */
+    synonyms?: [string, string[]][]
+    /** false disables salience/status/archive weighting. */
+    weights?: boolean
+  },
 ): { path: string; title: string; score: number; snippet: string }[]
 
 /** Format retrieval hits for the `memory-retrieval` prompt segment. */

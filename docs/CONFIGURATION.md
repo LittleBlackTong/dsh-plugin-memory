@@ -25,7 +25,7 @@ All keys below are read from the composition layer (`cordis.patch.yml`) unless m
 | `bootFiles` | `[SOUL.md, MEMORY.md, index.md]` | Files injected at session start |
 | `bootMaxChars` | `12000` | Total boot-block character budget |
 | `bootFileBudgets` | — | Per-file caps, e.g. `{ index.md: 3500 }` |
-| `trackPageAccess` | `true` | Stamp `last_access` on every page the boot block actually injected |
+| `trackPageAccess` **hot** | `true` | Stamp `last_access` only on pages whose content the model actually received: real pages listed in `bootFiles` (the default meta files are not pages) plus on-demand retrieval hits that made it into the injected block. Index links are routes, not reads. Explicit `dsh-memory touch` always works |
 | `scaffold` | `true` | Create missing store templates (never overwrites) |
 | `configFile` | `<DSH_HOME>/memory.json` | Hot config file |
 | `sessionStateFile` | `<DSH_HOME>/memory-sessions.json` | Per-session overrides |
@@ -40,7 +40,7 @@ All keys below are read from the composition layer (`cordis.patch.yml`) unless m
 
 ## Settings panel
 
-Eighteen **hot** keys are editable under **Settings → Memory** and apply immediately: `enabled`, `memoryDir`, `autoInject`, `bootSnapshot`, `deferUntilUserSpeaks`, `activeSessionOnly`, `registerSkill`, `recallEnabled`, `recallIntervalMinMinutes`, `recallIntervalMaxMinutes`, `recallMaxPerSession`, `proactiveCooldownSeconds`, `toneGuideEnabled`, `toneIntensity`, `growthRecapEnabled`, `growthRecapIntervalDays`, `disabledWorkspaces`, `retrievalEnabled`. Changing `memoryDir` scaffolds the new store automatically (when `scaffold: true`). Everything else is composition-layer and needs a restart.
+Nineteen **hot** keys are editable under **Settings → Memory** (and `memory.json`) and apply immediately: `enabled`, `memoryDir`, `autoInject`, `bootSnapshot`, `deferUntilUserSpeaks`, `activeSessionOnly`, `trackPageAccess`, `registerSkill`, `recallEnabled`, `recallIntervalMinMinutes`, `recallIntervalMaxMinutes`, `recallMaxPerSession`, `proactiveCooldownSeconds`, `toneGuideEnabled`, `toneIntensity`, `growthRecapEnabled`, `growthRecapIntervalDays`, `disabledWorkspaces`, `retrievalEnabled`. Changing `memoryDir` scaffolds the new store automatically (when `scaffold: true`). Everything else is composition-layer and needs a restart.
 
 The panel also has a **Review now** button (a control, not a setting): it sends one growth recap immediately, still respecting the shared speech floor, and reports the outcome (sending / sent / deferred / session busy / no content / disabled / failed) for 5 seconds.
 

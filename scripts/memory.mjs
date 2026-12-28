@@ -362,7 +362,15 @@ function cmdQuery(store, args) {
   if (filters.type !== undefined) matched = matched.filter((p) => p.type === filters.type)
   if (Number.isFinite(filters.salience)) matched = matched.filter((p) => p.salience === filters.salience)
   if (filters.hot) matched = matched.filter((p) => p.salience === 1)
-  if (filters.stale) matched = matched.filter((p) => p.daysSinceAccess === undefined || p.daysSinceAccess > 90)
+  if (filters.stale) {
+    // listPagesWithMeta exposes lastAccess (YYYY-MM-DD), not a precomputed day
+    // count; comparing `p.daysSinceAccess` to 90 always matched every page.
+    matched = matched.filter((p) => {
+      const at = Date.parse(`${p.lastAccess ?? ''}T00:00:00`)
+      if (Number.isNaN(at)) return true // never accessed (or unreadable date)
+      return (Date.now() - at) / 86400000 > 90
+    })
+  }
 
   const shown = []
   if (filters.tags.length > 0) shown.push(`#${filters.tags.join(' #')}`)

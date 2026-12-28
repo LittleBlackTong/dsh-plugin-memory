@@ -91,14 +91,40 @@ function makeStore(files) {
   return dir
 }
 
-function page(lastAccess) {
-  return `---\ntitle: t\ndate: 2026-01-01\ntype: user\nsalience: 2\nlast_access: ${lastAccess}\ntags: []\nsources: []\n---\n\nbody\n`
+function page(lastAccess, extra = '') {
+  return `---\ntitle: t\ndate: 2026-01-01\ntype: user\nsalience: 2\nlast_access: ${lastAccess}\ntags: []\nsources: []\n---\n\n${extra}body\n`
 }
 
-test('first real user message stamps last_access on the pages the boot block loaded', () => {
+function segmentOf(calls) {
+  const entry = calls.filter(([service, value]) => service === 'systemPrompt' && value?.name === 'memory-retrieval').at(-1)
+  return entry?.[1]
+}
+
+test('index.md links are routes, not reads: boot does not stamp linked pages', () => {
   const dir = makeStore({
     'SOUL.md': '# soul\n',
     'MEMORY.md': '# memory\n',
+    'index.md': '# Memory Index\n\n- [p](user/profile.md) — 用户档案\n- [q](user/preferences.md) — 偏好\n',
+    'user/profile.md': page('2020-01-01'),
+    'user/preferences.md': page('2020-01-01'),
+    // Dot-files are working notes (e.g. .handoff.md), never pages.
+    '.handoff.md': '---\ntitle: handoff\n---\n交接\n',
+  })
+  const { ctx, makeAgent } = makeFakeCtx()
+  const dispose = plugin(ctx, { ...CFG_BASE, memoryDir: dir, configFile: join(dir, 'memory.json') })
+  const agent = makeAgent('root-1')
+  ctx.emit('agent/created', { agent })
+  ctx.emit('agent/inbox/inserted', { agent, message: { source: { kind: 'system' } } })
+  ctx.emit('agent/inbox/inserted', { agent, message: { source: { kind: 'user' } } })
+  assert.match(readFileSync(join(dir, 'user/profile.md'), 'utf8'), /last_access: 2020-01-01/)
+  assert.match(readFileSync(join(dir, 'user/preferences.md'), 'utf8'), /last_access: 2020-01-01/)
+  dispose()
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('bootFiles entries that are real pages are stamped, once per session', () => {
+  const dir = makeStore({
+    'SOUL.md': '# soul\n',
     'index.md': '# Memory Index\n\n- [p](user/profile.md) — 用户档案\n',
     'user/profile.md': page('2020-01-01'),
     'user/preferences.md': page('2020-01-01'),
@@ -107,43 +133,19 @@ test('first real user message stamps last_access on the pages the boot block loa
   const dispose = plugin(ctx, {
     ...CFG_BASE,
     memoryDir: dir,
+    bootFiles: ['SOUL.md', 'index.md', 'user/profile.md'],
     configFile: join(dir, 'memory.json'),
   })
   const agent = makeAgent('root-1')
   ctx.emit('agent/created', { agent })
-
   // Nothing is stamped until the session's first real user message (gate 1).
   assert.match(readFileSync(join(dir, 'user/profile.md'), 'utf8'), /last_access: 2020-01-01/)
   ctx.emit('agent/inbox/inserted', { agent, message: { source: { kind: 'system' } } })
   assert.match(readFileSync(join(dir, 'user/profile.md'), 'utf8'), /last_access: 2020-01-01/)
-
   ctx.emit('agent/inbox/inserted', { agent, message: { source: { kind: 'user' } } })
-  // profile is linked from index.md (injected), so it counts as loaded…
   assert.match(readFileSync(join(dir, 'user/profile.md'), 'utf8'), new RegExp(`last_access: ${today()}`))
-  // …while a page nobody referenced is left to age.
   assert.match(readFileSync(join(dir, 'user/preferences.md'), 'utf8'), /last_access: 2020-01-01/)
-
-  dispose()
-  rmSync(dir, { recursive: true, force: true })
-})
-
-test('the stamp runs once per session, not once per message', () => {
-  const dir = makeStore({
-    'SOUL.md': '# soul\n',
-    'index.md': '# Memory Index\n\n- [p](user/profile.md) — 用户档案\n',
-    'user/profile.md': page('2020-01-01'),
-  })
-  const { ctx, makeAgent } = makeFakeCtx()
-  const dispose = plugin(ctx, {
-    ...CFG_BASE,
-    memoryDir: dir,
-    configFile: join(dir, 'memory.json'),
-  })
-  const agent = makeAgent('root-1')
-  ctx.emit('agent/created', { agent })
-  ctx.emit('agent/inbox/inserted', { agent, message: { source: { kind: 'user' } } })
-  // A second turn rewrites the page back to the old date by hand: the plugin
-  // must not stamp again (otherwise every message would churn git history).
+  // A second turn rewrites the page back by hand: once per session is enough.
   writeFileSync(join(dir, 'user/profile.md'), page('2020-01-01'), 'utf8')
   ctx.emit('agent/inbox/inserted', { agent, message: { source: { kind: 'user' } } })
   assert.match(readFileSync(join(dir, 'user/profile.md'), 'utf8'), /last_access: 2020-01-01/)
@@ -151,16 +153,17 @@ test('the stamp runs once per session, not once per message', () => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-test('trackPageAccess: false disables the automatic stamping', () => {
+test('trackPageAccess: false from composition config disables stamping', () => {
   const dir = makeStore({
     'SOUL.md': '# soul\n',
-    'index.md': '# Memory Index\n\n- [p](user/profile.md) — 用户档案\n',
+    'index.md': '# index\n',
     'user/profile.md': page('2020-01-01'),
   })
   const { ctx, makeAgent } = makeFakeCtx()
   const dispose = plugin(ctx, {
     ...CFG_BASE,
     memoryDir: dir,
+    bootFiles: ['SOUL.md', 'user/profile.md'],
     trackPageAccess: false,
     configFile: join(dir, 'memory.json'),
   })
@@ -168,6 +171,65 @@ test('trackPageAccess: false disables the automatic stamping', () => {
   ctx.emit('agent/created', { agent })
   ctx.emit('agent/inbox/inserted', { agent, message: { source: { kind: 'user' } } })
   assert.match(readFileSync(join(dir, 'user/profile.md'), 'utf8'), /last_access: 2020-01-01/)
+  dispose()
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('trackPageAccess hot setting in memory.json disables stamping', () => {
+  const dir = makeStore({
+    'SOUL.md': '# soul\n',
+    'index.md': '# index\n',
+    'user/profile.md': page('2020-01-01'),
+  })
+  const configFile = join(dir, 'memory.json')
+  writeFileSync(configFile, JSON.stringify({ trackPageAccess: false }), 'utf8')
+  const { ctx, makeAgent } = makeFakeCtx()
+  const dispose = plugin(ctx, {
+    ...CFG_BASE,
+    memoryDir: dir,
+    bootFiles: ['SOUL.md', 'user/profile.md'],
+    configFile,
+  })
+  const agent = makeAgent('root-1')
+  ctx.emit('agent/created', { agent })
+  ctx.emit('agent/inbox/inserted', { agent, message: { source: { kind: 'user' } } })
+  assert.match(readFileSync(join(dir, 'user/profile.md'), 'utf8'), /last_access: 2020-01-01/)
+  dispose()
+  rmSync(dir, { recursive: true, force: true })
+})
+
+test('recalled pages are stamped; noise turns and dropped hits are not', () => {
+  const dir = makeStore({
+    'SOUL.md': '# soul\n',
+    'index.md': '# Memory Index\n\n- [a](projects/a.md) — 时间轴\n',
+    'projects/a.md': page('2020-01-01', '时间轴按天密度概览，支持搜索与类型过滤。\n\n'),
+    'projects/b.md': page('2020-01-01', '每周一导出上一周的表格。\n\n'),
+  })
+  // Give the fixture a real frontmatter title/tags the way pages do.
+  writeFileSync(join(dir, 'projects/a.md'), [
+    '---', 'title: 时间轴视图', 'date: 2026-01-01', 'type: project', 'salience: 2',
+    'last_access: 2020-01-01', 'tags: [timeline]', 'sources: []', '---', '', '时间轴按天密度概览，支持搜索与类型过滤。',
+  ].join('\n'), 'utf8')
+  writeFileSync(join(dir, 'projects/b.md'), [
+    '---', 'title: 数据导出', 'date: 2026-01-01', 'type: project', 'salience: 2',
+    'last_access: 2020-01-01', 'tags: [export]', 'sources: []', '---', '', '每周一导出上一周的表格。',
+  ].join('\n'), 'utf8')
+  const { ctx, calls, makeAgent } = makeFakeCtx()
+  const dispose = plugin(ctx, { ...CFG_BASE, memoryDir: dir, configFile: join(dir, 'memory.json') })
+  const agent = makeAgent('root-1')
+  ctx.emit('agent/created', { agent })
+
+  // A bare acknowledgement must not retrieve — and must not stamp anything.
+  ctx.emit('agent/inbox/inserted', { agent, message: { source: { kind: 'user' }, content: '好的' } })
+  assert.equal(segmentOf(calls).text({ agent }), '')
+  assert.match(readFileSync(join(dir, 'projects/a.md'), 'utf8'), /last_access: 2020-01-01/)
+
+  ctx.emit('agent/inbox/inserted', { agent, message: { source: { kind: 'user' }, content: '时间轴 检索 怎么用' } })
+  const text = segmentOf(calls).text({ agent })
+  assert.ok(text.includes('projects/a.md'), text)
+  assert.ok(!text.includes('projects/b.md'), 'unrelated pages stay out of the block')
+  assert.match(readFileSync(join(dir, 'projects/a.md'), 'utf8'), new RegExp(`last_access: ${today()}`))
+  assert.match(readFileSync(join(dir, 'projects/b.md'), 'utf8'), /last_access: 2020-01-01/)
   dispose()
   rmSync(dir, { recursive: true, force: true })
 })
@@ -188,9 +250,7 @@ test('bootFileBudgets flows from composition config into the rendered block', ()
   })
   const boot = calls.find(([service]) => service === 'systemPrompt')[1]
   const block = boot.text()
-  // index got its explicit 3000-char budget, so its whole body is present.
   assert.ok(block.includes('IIII'), 'index.md was injected')
-  assert.ok(block.includes('III'), 'index body present')
   const indexSection = block.slice(block.indexOf('### index.md'))
   assert.ok(indexSection.includes('I'.repeat(500)), 'index is not squeezed into a tiny share')
   dispose()
