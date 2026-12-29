@@ -124,7 +124,7 @@ node --test                          # 全量测试
   - **反馈方式**：直接群里留言，尽量带上「插件版本 + Harness 版本 + 复现步骤」，方便定位。
   - **回复节奏**：群主也是研发牛马，消息不一定秒回；空了会统一看、统一升级调整，别重复催哈。
   - **⚠️ 兼容提醒**：Harness 升级到 0.2.2-rc.2 及以上的用户，记忆插件需要 0.19.2 或更高版本；**0.3.0-rc.1 需要 0.22.2+；0.4.0-rc.1 需要 0.22.4+**。建议直接升级到最新版。
-  - **🆕 最新版本 0.22.4**：0.22.0 按需检索注入（按你的问题只注入相关记忆）+ 重复页雷达 + CLI 增强（similar / episodes / consolidate）；0.21.0 时间轴重做（概览条 + 事件列表）；0.22.1 修了 4 个 issue（摘要 48 字、boot 预算热配置、中文页面路径、`{{}}` 不插值）；0.22.2 支持 DSH 0.3.0-rc.1；0.22.3 修 CRLF frontmatter 解析（#19）与回合进行中保持注入资格（#12）；0.22.4 支持 DSH 0.4.0-rc.1。
+  - **🆕 最新版本 0.22.5**：0.22.0 按需检索注入（按你的问题只注入相关记忆）+ 重复页雷达 + CLI 增强（similar / episodes / consolidate）；0.21.0 时间轴重做（概览条 + 事件列表）；0.22.1 修了 4 个 issue（摘要 48 字、boot 预算热配置、中文页面路径、`{{}}` 不插值）；0.22.2 支持 DSH 0.3.0-rc.1；0.22.3 修 CRLF frontmatter 解析（#19）与回合进行中保持注入资格（#12）；0.22.4 支持 DSH 0.4.0-rc.1。 0.22.5 把 memory-boot 改为静态 system prompt section（不再随 runtime-context 快照重复注入），并在热重载后重新挂接已存活的 agent。
 
 ![dsh-plugin-memory 交流群](https://raw.githubusercontent.com/LittleBlackTong/dsh-plugin-memory/main/assets/wechat-group.png)
 

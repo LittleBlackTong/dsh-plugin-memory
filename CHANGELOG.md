@@ -2,6 +2,17 @@
 
 所有记录跟随 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 风格；版本号与 `package.json` 保持一致。
 
+## [0.22.5] - 2026-12-29
+
+### Fixed
+
+- **#23 memory-boot 随 runtime-context 快照重复注入**：DSH 的 `RuntimeContextProjection.project()` 用 `deepEqualJson` 比较整个 sections 数组，只要 `memory-recent` / `memory-retrieval` 等任一段变化就重新物化整份快照，`memory-boot`（即使 `bootSnapshot: session` 文本没变）也被重复写入模型历史。现在 `memory-boot` 优先注册为静态 `systemPrompt.section()`（order 9500），不再进入 runtime-context 快照；宿主没有 `section()` 时仍回退到原来的 `context()`（order -200）。来源：PR #22（@TangmouR）。
+- **插件热重载后已存在的会话不再注入记忆**：apply 时通过 `ctx.agents.list()` 补挂当前已存活的 root agent（此前只监听 `agent/created`，重载后老会话要等新建 agent 才恢复）。
+
+### Tests
+
+- 新增 `test/boot-section.test.mjs`（静态 section 路径 + 旧宿主 context 回退）与 `test/reload-attach.test.mjs`；404/404 通过。
+
 ## [0.22.4] - 2026-12-27
 
 ### Changed
