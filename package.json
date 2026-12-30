@@ -18,6 +18,33 @@
     "./package.json": "./package.json"
   },
   "dsh": {
+    "dataDirsVersion": 2,
+    "dataDirs": [
+      {
+        "id": "dsh-plugin-memory-store",
+        "root": "osHome",
+        "path": ".memory",
+        "role": "config",
+        "label": {
+          "zh": "五层长期记忆库",
+          "en": "Plugin Memory store"
+        },
+        "exclude": [
+          "*.lock",
+          "*.tmp"
+        ]
+      },
+      {
+        "id": "dsh-plugin-memory-config",
+        "root": "dshHome",
+        "path": "memory.json",
+        "role": "config",
+        "label": {
+          "zh": "记忆插件配置",
+          "en": "Plugin Memory config"
+        }
+      }
+    ],
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
